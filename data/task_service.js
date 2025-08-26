@@ -1,8 +1,12 @@
 import Task from "../models/task.js";
 
 export async function createTask(taskdata) {
-  const task = Task.create(taskdata);
-  return await task.save();
+  try {
+    const task = Task(taskdata);
+    return await task.save();
+  } catch (err) {
+    throw err;
+  }
 }
 
 export async function getTasks() {
@@ -20,4 +24,16 @@ export async function updateTask(id, updatedData) {
 
 export async function deleteTask(id) {
   return await Task.findByIdAndDelete(id);
+}
+
+export async function getTasksByUserId(userId) {
+  return await Task.find({ assignedTo: userId })
+    .populate("assignedTo", "username email")
+    .populate("createdBy", "username");
+}
+
+export async function getTasksAssignedByAdmin(adminId) {
+  return await Task.find({ createdBy: adminId })
+    .populate("assignedTo", "username email")
+    .populate("createdBy", "username");
 }

@@ -10,6 +10,7 @@ import {
   deleteTask,
   getTaskById,
   getTasks,
+  getTasksByUserId,
   updateTask,
 } from "../data/task_service.js";
 
@@ -41,9 +42,9 @@ export async function login(req, res, next) {
     }
 
     const token = jwt.sign(
-      { sub: user._id, username: user.username, role: user.role },
+      { sub: user._id.toJSON(), username: user.username, role: user.role },
       process.env.JWT_SECRET,
-      { expiresIn: "1h" }
+      { expiresIn: process.env.JWT_EXPIRES_IN }
     );
     res.json({ token });
   } catch (err) {
@@ -65,12 +66,22 @@ export async function promote(req, res, next) {
 
 export async function createTaskCtrl(req, res, next) {
   try {
-    const task = await createTask(req.body);
-    res.status(201).json({ task });
+    // Add createdBy (admin ID) to the task data
+    const taskData = {
+      ...req.body,
+      createdBy: req.user.id, // Admin who is creating the task
+    };
+
+    const task = await createTask(taskData);
+    res.status(201).json({
+      message: "Task created successfully!",
+      task,
+    });
   } catch (err) {
     next(err);
   }
 }
+//.........................
 
 export async function getTasksCtrl(req, res, next) {
   try {
@@ -107,6 +118,38 @@ export async function deleteTaskCtrl(req, res, next) {
     const task = await deleteTask(req.params.id);
     if (!task) return res.status(404).json({ error: "task not found!" });
     res.json({ message: "task deleted successfully!" });
+  } catch (err) {
+    next(err);
+  }
+}
+
+//...........................
+
+export async function getUserTasksCtrl(req, res, next) {
+  try {
+    const userId = req.user.id; // Get the logged-in user's ID
+    const tasks = await getTasksByUserId(userId);
+
+    res.json({
+      message: "Tasks retrieved successfully",
+      count: tasks.length,
+      tasks,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getAdminCreatedTasksCtrl(req, res, next) {
+  try {
+    const adminId = req.user.id; // Get the admin's ID
+    const tasks = await getTasksAssignedByAdmin(adminId);
+
+    res.json({
+      message: "Tasks created by admin retrieved successfully",
+      count: tasks.length,
+      tasks,
+    });
   } catch (err) {
     next(err);
   }

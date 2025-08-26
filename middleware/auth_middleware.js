@@ -1,4 +1,7 @@
 import jwt from "jsonwebtoken";
+import dotenv from "dotenv";
+
+dotenv.config();
 
 const JWT_SECRET = process.env.JWT_SECRET;
 
@@ -21,6 +24,7 @@ export function authenticate(req, res, next) {
     };
     next();
   } catch (err) {
+    console.log("JWT error", err.message);
     res.status(401).json({
       error: err.name === "TokenExpiredError" ? "TokenExpired" : "InValidToken",
     });
